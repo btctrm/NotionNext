@@ -14,6 +14,7 @@ import { DynamicLayout } from '@/themes/theme'
 import { generateRedirectJson } from '@/lib/utils/redirect'
 import { checkDataFromAlgolia } from '@/lib/plugins/algolia'
 import pLimit from 'p-limit'
+import dynamic from 'next/dynamic'
 import { adapterNotionBlockMap } from '@/lib/utils/notion.util'
 
 /**
@@ -24,6 +25,22 @@ import { adapterNotionBlockMap } from '@/lib/utils/notion.util'
 const Index = props => {
   const theme = siteConfig('THEME', BLOG.THEME, props.NOTION_CONFIG)
   return <DynamicLayout theme={theme} layoutName='LayoutIndex' {...props} />
+}
+
+// Keep the homepage import at module scope so Next can preload it during SSR.
+const TideHome = dynamic(() => import('@/themes/traverse/components/TideHome'))
+
+Index.getStandalonePage = (theme, { NOTION_CONFIG, allNavPages }) => {
+  const original = NOTION_CONFIG?.TRAVERSE_ORIGINAL_HOME
+  if (
+    theme === 'traverse' &&
+    original !== true &&
+    original !== 'true' &&
+    allNavPages?.some(p => p?.title?.trim() && p.href)
+  ) {
+    return TideHome
+  }
+  return null
 }
 
 /**
@@ -145,3 +162,4 @@ export async function getStaticProps(req) {
 }
 
 export default Index
+

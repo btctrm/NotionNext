@@ -73,13 +73,18 @@ const MyApp = ({ Component, pageProps }) => {
     )
   }, [configTheme, notionTheme, queryTheme, theme])
 
+  // Full-screen pages can provide their own shell without loading the theme twice.
+  const Standalone = Component.getStandalonePage?.(theme, pageProps)
+  const Page = Standalone || Component
+
   // 整体布局
   const GLayout = useCallback(
     props => {
+      if (Standalone) return props.children
       const Layout = getBaseLayoutByTheme(theme)
       return <Layout {...props} />
     },
-    [theme]
+    [theme, Standalone]
   )
 
   const enableClerk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
@@ -88,7 +93,7 @@ const MyApp = ({ Component, pageProps }) => {
       <GlobalContextProvider {...pageProps}>
         <GLayout {...pageProps}>
           <SEO {...pageProps} />
-          <Component {...pageProps} />
+          <Page {...pageProps} />
         </GLayout>
         <PWAInstaller NOTION_CONFIG={pageProps?.NOTION_CONFIG} />
         <ExternalPlugins {...pageProps} />
@@ -107,3 +112,4 @@ const MyApp = ({ Component, pageProps }) => {
 }
 
 export default MyApp
+
