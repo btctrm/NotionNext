@@ -494,9 +494,9 @@ const getSEOMeta = (props, router, locale) => {
         ? post?.category?.[0]
         : post?.category
       return {
-        title: post
-          ? `${post?.title} | ${siteInfo?.title}`
-          : `${siteInfo?.title} | loading`,
+        title: post?.title
+          ? `${post.title} | ${siteInfo?.title}`
+          : siteInfo?.title || TITLE,
         description: post?.summary,
         type: post?.type,
         slug: post?.slug,
