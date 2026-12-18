@@ -14,6 +14,39 @@ const LayoutLoading = () => (
   <div className='min-h-screen w-full bg-[#f6f6f1] dark:bg-black' />
 )
 
+// Register before Next preloads modules for SSG and ISR. Creating these
+// components during render can cache an empty shell on the first request.
+// Literal imports keep the shared Traverse chunk out of the standalone homepage.
+const traverseLayouts = {
+  LayoutBase: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutBase)
+  ),
+  LayoutSlug: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutSlug)
+  ),
+  LayoutArchive: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutArchive)
+  ),
+  LayoutCategoryIndex: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutCategoryIndex)
+  ),
+  LayoutTagIndex: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutTagIndex)
+  ),
+  LayoutPostList: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutPostList)
+  ),
+  LayoutSearch: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutSearch)
+  ),
+  LayoutIndex: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.LayoutIndex)
+  ),
+  Layout404: dynamic(() =>
+    import('@/themes/traverse').then(mod => mod.Layout404)
+  )
+}
+
 const EmptyBaseLayout = ({ children }) => <>{children}</>
 const EmptyPageLayout = () => null
 
@@ -107,6 +140,10 @@ const scheduleFixThemeDOM = (delay = 120) => {
 
 async function importThemeConfig(themeFolderName) {
   try {
+    // The Tide homepage only needs configuration, not the article renderer.
+    if (themeFolderName === 'traverse') {
+      return (await import('@/themes/traverse/config')).default
+    }
     const mod = await import(`@/themes/${themeFolderName}`)
     return getThemeExport(mod, 'THEME_CONFIG')
   } catch (err) {
@@ -191,6 +228,7 @@ const getCurrentTheme = (router, fallbackTheme) => {
  */
 export const getBaseLayoutByTheme = theme => {
   const normalizedTheme = normalizeThemeName(theme)
+  if (normalizedTheme === 'traverse') return traverseLayouts.LayoutBase
   if (baseLayoutCache.has(normalizedTheme)) {
     return baseLayoutCache.get(normalizedTheme)
   }
@@ -222,6 +260,10 @@ export const DynamicLayout = props => {
 export const useLayoutByTheme = ({ layoutName, theme }) => {
   const router = useRouter()
   const themeQuery = getCurrentTheme(router, theme)
+  if (themeQuery === 'traverse' && Object.hasOwn(traverseLayouts, layoutName)) {
+    scheduleFixThemeDOM(themeQuery === BLOG.THEME ? 80 : 240)
+    return traverseLayouts[layoutName]
+  }
   const cacheKey = `${themeQuery}:${layoutName}`
 
   if (layoutByThemeCache.has(cacheKey)) {
